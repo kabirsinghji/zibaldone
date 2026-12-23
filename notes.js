@@ -1,21 +1,25 @@
 /* The notes, laid out and worked the way mail is. Boxes and labels on the left; a list, or one open note, beside them; a
    window to compose in. A reply is a new note linked to the one it answers, and the notes linked to an open one stand
-   under it like the rest of a conversation. A note worth developing can be given a number behind another, as in
-   Luhmann's Zettelkasten: 1, 1a, 1b, 1a1, 2 …
+   under it like the rest of a conversation.
+
+   The inbox is the zibaldone: whatever was caught, as it came. Filing a note is the Zettelkasten's part: it is put in
+   one sentence and behind the idea it follows, which gives it its number (1, 1a, 1b, 1a1, 2 …). Ideas shows those as
+   threads. Nobody picks a number.
 
    A note, in notes.json:  { id, when, line, body, mine, where | src + at, tags, asks: [{ q, done }],
      pic: { steps: [text], ink: [[x, y, x, y …]] }, links: [{ to, why }], no, hub, star, arch, gone }
      line: the subject; body: what was found; mine: what one thinks; src: a key in the library; tags: its labels;
-     ink: strokes on a 600 × 300 sheet; arch: archived, out of the inbox; gone: when it was put in the trash
+     ink: strokes on a 600 × 300 sheet; no: its place among the ideas, once filed; arch: out of the inbox without being filed (from before there was filing); gone: when it was put in the trash
 
    ZibNotes.mount(el, api) → { draw(), nav(), open(id), add(line), by(id), tidy(), row(note), name(note), list(words) }, with
      api = { data(), changed(), where() the view shown, go(view), esc, uid, grow, tell, remember, suggest, sugKeys, sourceName(key), place(notes, title), usedIn(note), openPiece(id) } */
 (function () {
   'use strict';
   var STOP = ' about after also because been before being between both could does each from have into just like made make many more most much must only other over same should some such than that their them then there these they this those through very want were what when where which while will with would your anything come comes different every everything feel find found going good keep know long maybe never nothing often once people perhaps really said same says seem someone something sometimes still take thing think thought time used ways without word work ';
-  var BOXES = [['inbox', 'Inbox', 'inbox'], ['star', 'Starred', 'star'], ['asks', 'Questions', 'circle-help'], ['=drafts', 'Drafts', 'file-text'], ['all', 'All notes', 'mail'],
-    ['map', 'Map of links', 'share-2'], ['numbered', 'Numbered', 'list-ordered'], ['flick', 'Flick through', 'shuffle'], ['=refs', 'Sources', 'book-open'], ['trash', 'Trash', 'trash-2']];   /* = marks a view of draft.js */
-  var KEYS = { back: 'U', arch: 'E', drop: '#', label: 'L', link: 'Ctrl K', reply: 'R', star: 'S', open: 'J' };   /* shown beside a button's name */
+  /* = marks a view of draft.js; the rest are under More */
+  var BOXES = [['inbox', 'Inbox', 'inbox'], ['ideas', 'Ideas', 'lightbulb'], ['asks', 'Questions', 'circle-help'], ['=drafts', 'Drafts', 'file-text'], ['map', 'Map of links', 'share-2']];
+  var REST = [['star', 'Starred', 'star'], ['all', 'All notes', 'mail'], ['=refs', 'Sources', 'book-open'], ['trash', 'Trash', 'trash-2']];
+  var KEYS = { back: 'U', file: 'E', drop: '#', label: 'L', link: 'Ctrl K', reply: 'R', star: 'S', open: 'J' };   /* shown beside a button's name */
   var icon = window.ZibIcon;
 
   /* ---- numbers: digits and letters by turns */
@@ -36,7 +40,7 @@
 
   function mount(el, A) {
     /* box: a name in BOXES or a label as '#name'; id: the open note; comp: the note in the compose window; prev: the note to go back to after it */
-    var V = { box: 'inbox', id: null, comp: null, prev: null, size: '', find: '', show: {}, q: '', picked: [], flick: [], menu: null }, G = null, esc = A.esc;
+    var V = { box: 'inbox', id: null, comp: null, prev: null, size: '', find: '', show: {}, q: '', picked: [], more: false, menu: null }, G = null, esc = A.esc;
     var $ = function (id) { return document.getElementById(id); };
     function raw() { return A.data().notes; }
     function all() { return raw().filter(function (n) { return !n.gone; }); }
@@ -54,6 +58,15 @@
       var p = parts(no), next = p.slice(0, -1).concat(step(p[p.length - 1])).join('');
       return p.length > 1 && !taken(next) ? next : free(no + (/\d$/.test(no) ? 'a' : '1'));
     }
+    function fileAt(n, up) {   /* a place behind up, or a thread of its own; what already stood behind it comes along */
+      var kids = n.no ? filed().filter(function (x) { return under(x.no, n.no); }) : [], old = kids.map(function (k) { return k.no; }), now = {};
+      n.no = ''; kids.forEach(function (k) { k.no = ''; });
+      n.no = up ? behind(up.no) : fresh(); n.arch = false;
+      kids.forEach(function (k, i) { var p = parts(old[i]), to; p.pop(); to = now[p.join('')] || n.no; k.no = now[old[i]] = free(to + (/\d$/.test(to) ? 'a' : '1')); });
+      if (up && !linked(n, up)) n.links.push({ to: up.id, why: '' });
+    }
+    function toFollow(n) { return filed().filter(function (x) { return x !== n && linked(n, x) && !(n.no && under(x.no, n.no)); })[0] || null; }   /* an idea it is already linked to */
+    function raw_(n) { return !n.arch && !n.no; }   /* still in the inbox */
     function tidy() {   /* two devices can give out one number: the later entry moves on to the next free one */
       var seen = {}; all().forEach(function (n) { if (n.no && seen[n.no]) n.no = free(n.no); if (n.no) seen[n.no] = 1; });
     }
@@ -101,9 +114,13 @@
       if (V.id) drawEntry(); else if (V.box === 'map' && !V.find) drawMap(); else drawBox();
     }
     function drawNav() {
-      var at = A.where(), h = headings(), count = { inbox: all().filter(function (n) { return !n.arch && !blank(n); }).length, asks: open_(), '=drafts': A.data().articles.length };
+      var at = A.where(), h = headings(), count = { inbox: all().filter(function (n) { return raw_(n) && !blank(n); }).length, ideas: filed().length, asks: open_(), '=drafts': A.data().articles.length };
       function b(box, say, ic, k) { var v = box[0] === '=' ? box.slice(1) : '', on = v ? v === at || (v === 'drafts' && (at === 'write' || at === 'export')) : at === 'notes' && V.box === box; return '<button type="button" ' + (v ? 'data-v="' + v + '"' : 'data-box="' + esc(box) + '"') + ' aria-current="' + on + '" data-tip-slim="' + esc(say) + '">' + icon(ic) + '<span>' + esc(say) + '</span>' + (k ? '<small>' + k + '</small>' : '') + '</button>'; }
-      $('n-nav').innerHTML = act('compose', '', '<span>Compose</span>', 'n-write', 'pencil') + '<div class="n-boxes">' + BOXES.map(function (x) { return b(x[0], x[1], x[2], count[x[0]]); }).join('') + (h.length ? '<h2>Labels</h2>' + h.map(function (x) { return b('#' + x[0], x[0], 'tag', x[1]); }).join('') : '') + '</div>';
+      function row_(x) { return b(x[0], x[1], x[2], count[x[0]]); }
+      var out = V.more || REST.some(function (x) { return x[0] === (at === 'notes' ? V.box : '=' + at); });
+      $('n-nav').innerHTML = act('compose', '', '<span>Compose</span>', 'n-write', 'pencil') + '<div class="n-boxes">' + BOXES.map(row_).join('') +
+        '<button type="button" data-n="rest" aria-expanded="' + !!out + '" data-tip-slim="' + (out ? 'Less' : 'More') + '">' + icon(out ? 'chevron-up' : 'chevron-down') + '<span>' + (out ? 'Less' : 'More') + '</span></button>' + (out ? REST.map(row_).join('') : '') +
+        (h.length ? '<h2>Labels</h2>' + h.map(function (x) { return b('#' + x[0], x[0], 'tag', x[1]); }).join('') : '') + '</div>';
     }
 
     /* ---- the lists */
@@ -111,21 +128,22 @@
       var more = cut([n.line ? n.body : '', n.mine].filter(Boolean).join(' '), 200), q = asks(n).filter(function (a) { return !a.done; }).length, l = joined(n).length, id = esc(n.id);
       return '<div class="n-mail" data-row="' + id + '"><label class="n-pick">' + face(n) + '<input type="checkbox" data-pick="' + id + '" aria-label="Select ' + esc(name(n)) + '"' + (V.picked.indexOf(n.id) > -1 ? ' checked' : '') + '></label>' + star(n) +
         '<button type="button" class="open" data-n="open" data-id="' + id + '"><span class="who">' + esc(from(n) || 'me') + (l ? ' <small title="' + l + ' linked">' + (l + 1) + '</small>' : '') + '</span><span class="sub">' + chips(n) + '<b>' + esc(name(n)) + '</b>' + (more ? '<i> - ' + esc(more) + '</i>' : '') + '</span>' + (q ? '<span class="ask" title="Open question">?</span>' : '') + '<span class="date">' + date(when(n)) + '</span></button>' +
-        '<span class="n-quick">' + (n.gone ? ib('restore', 'archive-restore', 'Move to inbox', n.id) : ib('arch', n.arch ? 'inbox' : 'archive', n.arch ? 'Move to inbox' : 'Archive', n.id) + ib('drop', 'trash-2', 'Delete', n.id)) + '</span></div>';
+        '<span class="n-quick">' + (n.gone ? ib('restore', 'archive-restore', 'Restore', n.id) : (raw_(n) ? ib('file', 'archive', 'File', n.id) : ib('restore', 'inbox', 'Move to inbox', n.id)) + ib('drop', 'trash-2', 'Delete', n.id)) + '</span></div>';
     }
     function shown() {
       if (V.find.trim()) return dated().filter(function (n) { return hit(n, V.find); });   /* a search looks everywhere but the trash */
       var k = V.box; if (k === 'trash') return newest(raw().filter(function (n) { return n.gone; }));
-      return dated().filter(function (n) { return k === 'inbox' ? !n.arch : k === 'star' ? n.star : k[0] === '#' ? tags(n).indexOf(k.slice(1)) > -1 : true; });
+      if (k === 'ideas') return filed();
+      return dated().filter(function (n) { return k === 'inbox' ? raw_(n) : k === 'star' ? n.star : k[0] === '#' ? tags(n).indexOf(k.slice(1)) > -1 : true; });
     }
     function drawBulk() {
       var b = $('n-bulk'); if (!b) return;
-      var p = V.picked.length, l = shown(), h = V.box[0] === '#' && !V.find ? V.box.slice(1) : '', bin = V.box === 'trash' && !V.find, flick = V.box === 'flick' && !V.find;
-      b.innerHTML = (flick ? '' : '<input type="checkbox" id="n-every" aria-label="Select all"' + (p && p === l.length ? ' checked' : '') + (l.length ? '' : ' disabled') + '>') +
-        (p && bin ? ib('restore', 'archive-restore', 'Move to inbox') + act('forever', '', 'Delete forever', 'text') :
-          p ? ib('arch', 'archive', 'Archive') + ib('drop', 'trash-2', 'Delete') + ib('label', 'tag', 'Labels') + ib('pair', 'link', p < 2 ? 'Select two or more to link them' : 'Link these together', '', p < 2 ? ' disabled' : '') + ib('place', 'forward', 'Forward to a draft') :
+      var p = V.picked.length, l = shown(), h = V.box[0] === '#' && !V.find ? V.box.slice(1) : '', bin = V.box === 'trash' && !V.find;
+      b.innerHTML = '<input type="checkbox" id="n-every" aria-label="Select all"' + (p && p === l.length ? ' checked' : '') + (l.length ? '' : ' disabled') + '>' +
+        (p && bin ? ib('restore', 'archive-restore', 'Restore') + act('forever', '', 'Delete forever', 'text') :
+          p ? (V.picked.some(function (x) { return raw_(by(x)); }) ? ib('file', 'archive', 'File') : ib('restore', 'inbox', 'Move to inbox')) + ib('drop', 'trash-2', 'Delete') + ib('label', 'tag', 'Labels') + ib('pair', 'link', p < 2 ? 'Select two or more to link them' : 'Link these together', '', p < 2 ? ' disabled' : '') + ib('place', 'forward', 'Forward to a draft') :
           h && l.length ? act('piece', '', 'Start a draft from this label', 'text') : '') +
-        '<span class="grow"></span><span class="n-count">' + (p ? p + ' selected' : flick ? '' : l.length ? '1–' + l.length + ' of ' + l.length : '') + '</span>';
+        '<span class="grow"></span><span class="n-count">' + (p ? p + ' selected' : l.length ? '1–' + l.length + ' of ' + l.length : '') + '</span>';
     }
     function drawBox() {
       var m = $('n-main'), k = V.find.trim() ? 'find' : V.box; G = null;
@@ -133,25 +151,26 @@
         var o = [], d = []; dated().forEach(function (n) { asks(n).forEach(function (a, i) { if (a.q) (a.done ? d : o).push('<div class="n-ask"><input type="checkbox" data-done="' + i + '" data-id="' + esc(n.id) + '"' + (a.done ? ' checked' : '') + ' aria-label="Answered"><button type="button" class="n-row" data-n="open" data-id="' + esc(n.id) + '"><b>' + esc(a.q) + '</b> <i>- ' + esc(name(n)) + '</i></button></div>'); }); });
         m.innerHTML = (o.join('') || empty('No open questions', 'Add one to a note with the question mark button.')) + (d.length ? '<h2 class="n-h">Answered</h2><div class="n-done">' + d.join('') + '</div>' : ''); return;
       }
-      if (k === 'numbered') {
-        m.innerHTML = filed().map(function (n) { return '<button type="button" class="n-row" data-n="open" data-id="' + esc(n.id) + '" style="--deep:' + (parts(n.no).length - 1) + '">' + row(n) + (n.hub ? ' <i>- starting point</i>' : '') + '</button>'; }).join('') || empty('No numbered notes', 'Number a note to stand it behind the one it follows. Open one, press the three dots, then Give it a number.'); return;
+      if (k === 'ideas') {
+        m.innerHTML = filed().map(function (n) { var top = parts(n.no).length === 1; return '<div class="n-idea' + (top ? ' top' : '') + '" data-row="' + esc(n.id) + '" style="--deep:' + (parts(n.no).length - 1) + '"><button type="button" class="n-row open" data-n="open" data-id="' + esc(n.id) + '"><small>' + esc(n.no) + '</small> ' + (n.hub ? '<b>' + esc(name(n)) + '</b>' : esc(name(n))) + '</button>' + (top ? ib('placeall', 'forward', 'Start a draft from this thread', n.id) : '') + '</div>'; }).join('') || empty('No ideas yet', 'When a note in your inbox has something in it, press File. Put it in one sentence, say what it follows, and it takes its place here.'); return;
       }
-      if (k === 'flick') {
-        V.flick = V.flick.filter(live); if (!V.flick.length) shuffle();
-        m.innerHTML = '<div class="n-bar" id="n-bulk"></div>' + V.flick.map(function (id) { var n = by(id); return '<div class="n-card"><input type="checkbox" data-pick="' + esc(id) + '"' + (V.picked.indexOf(id) > -1 ? ' checked' : '') + ' aria-label="Select ' + esc(name(n)) + '"><div><button type="button" class="n-row" data-n="open" data-id="' + esc(id) + '"><b>' + esc(name(n)) + '</b></button><small>' + esc((from(n) || 'me') + ', ' + date(when(n), true)) + '</small>' + (n.line && n.body ? '<p>' + esc(n.body) + '</p>' : '') + (n.mine ? '<p class="mine">' + esc(n.mine) + '</p>' : '') + picture(n) + '</div></div>'; }).join('') +
-          (all().length > 3 ? act('shuffle', '', 'Show three others', 'pill') : all().length ? '' : empty('Nothing here yet', ''));
-        drawBulk(); return;
-      }
-      m.innerHTML = '<div class="n-bar" id="n-bulk"></div><div id="n-list"></div>'; drawList();
+      m.innerHTML = '<div class="n-bar" id="n-bulk"></div>' + (k === 'inbox' ? again() : '') + '<div id="n-list"></div>'; drawList();
     }
+    /* one older note a day, the same on every device: the day and the note's id decide, so writing more does not change it */
+    function again() {
+      var day = new Date().toDateString(), week = Date.now() - 6048e5; if (localGet('zib.day') === day) return '';
+      function draw_(n) { var h = 7, t = day + n.id; for (var i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619) >>> 0; return h; }
+      var n = dated().filter(function (x) { return +when(x) && +when(x) < week; }).sort(function (a, b) { return draw_(b) - draw_(a); })[0]; if (!n) return '';
+      return '<div class="n-day"><button type="button" class="open" data-n="open" data-id="' + esc(n.id) + '"><small>From ' + date(when(n)) + '</small><span><b>' + esc(name(n)) + '</b>' + (n.line && (n.body || n.mine) ? ' - ' + esc(cut(n.body || n.mine, 200)) : '') + '</span></button>' + ib('notoday', 'x', 'Hide until tomorrow') + '</div>';
+    }
+    function localGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
     function empty(a, b) { return '<div class="n-start"><h2>' + a + '</h2><p>' + b + '</p></div>'; }
     function drawList() {
       var k = V.find.trim() ? 'find' : V.box;
       $('n-list').innerHTML = shown().map(mailRow).join('') || (k === 'find' ? empty('No notes matched your search', '') : k === 'trash' ? empty('Nothing in Trash', 'A deleted note stays here until you delete it forever.') : k === 'star' ? empty('No starred notes', 'Press the star beside a note to find it here.') :
-        all().length ? empty('Your inbox is empty', 'Archived notes are under All notes.') : empty('Your Zibaldone is empty', 'Press Compose and write down whatever caught your mind: a line from a book, something a friend said, a thought on a walk.'));
+        all().length ? empty('Your inbox is empty', 'What you filed is under Ideas.') : empty('Your Zibaldone is empty', 'Press Compose and write down whatever caught your mind: a line from a book, something a friend said, a thought on a walk.'));
       drawBulk();
     }
-    function shuffle() { var p = all().slice(), out = []; while (p.length && out.length < 3) out.push(p.splice(Math.floor(Math.random() * p.length), 1)[0].id); V.flick = out; }
     function drawMap() {
       var f = all().filter(function (n) { return n.no || all().some(function (x) { return x !== n && linked(n, x); }); }), links = [], say = f.length ? 'Each dot is a note, joined to those it links and to the one it follows. Press one to open it.' : 'Nothing to show until two notes are linked, or one has a number.';
       if (!G || !$('n-graph')) { $('n-main').innerHTML = '<div id="n-graph"></div><p class="n-say" id="n-gsay"></p>';
@@ -160,18 +179,14 @@
       f.forEach(function (n) {
         n.links.forEach(function (l) { if (by(l.to)) links.push([n.id, l.to]); });
         var p = parts(n.no), last = p.pop(), up = last && num.filter(function (x) { return x !== n && order(x, n) < 0 && p.length && (x.no === p.join('') || (parts(x.no).length === p.length + 1 && under(x.no, p.join('')))); }).pop();   /* the one before it in its line, or the one it branches from */
-        if (up) links.push([up.id, n.id]);
+        if (up && !linked(up, n)) links.push([up.id, n.id]);
       });
-      G.set(f.map(function (n) { return { id: n.id, name: (n.no ? n.no + ' ' : '') + cut(name(n), 60), named: !!n.hub || f.length < 25 }; }), links);
+      G.set(f.map(function (n) { return { id: n.id, name: cut(name(n), 60), named: !!n.hub || f.length < 25 }; }), links);
       $('n-gsay').textContent = say;
     }
 
     /* ---- pictures */
     function strokes(ink) { return ink.map(function (s) { var d = 'M' + s[0] + ' ' + s[1]; for (var i = 2; i < s.length; i += 2) d += 'L' + s[i] + ' ' + s[i + 1]; return '<path d="' + d + (s.length === 2 ? 'h.1' : '') + '"/>'; }).join(''); }
-    function picture(n) {
-      var p = n.pic; if (!p) return '';
-      return (p.steps && p.steps.length ? '<p class="n-chain">' + p.steps.map(function (s) { return '<span>' + esc(s) + '</span>'; }).join('<i aria-hidden="true">→</i>') + '</p>' : '') + (p.ink && p.ink.length ? '<svg class="n-ink" viewBox="0 0 600 300" role="img" aria-label="Sketch">' + strokes(p.ink) + '</svg>' : '');
-    }
     function pen(svg, n) {   /* drawing with a finger or the mouse */
       var s = null;
       function at(ev) { var r = svg.getBoundingClientRect(); return [Math.round((ev.clientX - r.left) / r.width * 600), Math.round((ev.clientY - r.top) / r.height * 300)]; }
@@ -198,21 +213,27 @@
     function thread(n) {
       return joined(n).map(function (x) {
         var o = n.links.some(function (l) { return l.to === x.id; }) ? n : x, i = o.links.map(function (l) { return l.to; }).indexOf(o === n ? x.id : n.id);
-        return '<div class="n-link"><button type="button" class="open" data-n="open" data-id="' + esc(x.id) + '">' + face(x) + '<span><b>' + esc(from(x) || 'me') + '</b><span class="date">' + date(when(x)) + '</span><br>' + (x.no ? esc(x.no) + ' ' : '') + esc(cut([x.line, x.body, x.mine].filter(Boolean).join(' - '), 220)) + '</span></button>' + ib('unlink', 'x', 'Unlink', x.id) +
+        return '<div class="n-link"><button type="button" class="open" data-n="open" data-id="' + esc(x.id) + '">' + face(x) + '<span><b>' + esc(from(x) || 'me') + '</b><span class="date">' + date(when(x)) + '</span><br>' + esc(cut([x.line, x.body, x.mine].filter(Boolean).join(' - '), 220)) + '</span></button>' + ib('unlink', 'x', 'Unlink', x.id) +
           '<textarea rows="1" class="why" data-why="' + i + '" data-of="' + esc(o.id) + '" placeholder="Why do these belong together?" aria-label="Why it links to ' + esc(name(x)) + '">' + esc(o.links[i].why) + '</textarea></div>';
       }).join('');
     }
     function finder(say) { return '<div class="n-finder"><label class="sr" for="n-q">' + say + '</label><input type="text" id="n-q" placeholder="' + say + '" autocomplete="off" value="' + esc(V.q) + '"><div id="n-hits"></div></div>'; }
     function ready(box, n) { [].forEach.call(box.querySelectorAll('textarea'), A.grow); hits(); strip(); if ($('n-pen')) pen($('n-pen'), n); }
+    function filing(n) {   /* two questions, and either can be left as it is */
+      var S = V.show, some = filed().some(function (x) { return x !== n; });
+      return '<div class="n-panel" id="n-file"><h2>' + (n.no ? 'Move this idea' : 'File this note') + '</h2><label for="n-idea">What does it say, in one sentence of your own?</label><textarea id="n-idea" rows="1" placeholder="You can leave this empty">' + esc(S.idea) + '</textarea>' +
+        (some ? '<p>Which idea does it follow, answer or argue with?</p><label class="mi"><input type="radio" name="n-after" data-after=""' + (S.after ? '' : ' checked') + '>None yet, it starts a new thread</label>' + finder('Search your ideas') : '<p>It will be your first idea. Later ones can follow it.</p>') +
+        '<div class="n-send">' + act('filego', '', n.no ? 'Move' : 'File', 'go') + act('unfile', '', 'Cancel', 'text') + '</div></div>';
+    }
     function drawEntry() {
       var n = by(V.id), S = V.show, m = $('n-main'), l = shown(), i = l.indexOf(n), used = A.usedIn(n), t = thread(n); G = null;
       if (n.gone) S.reply = S.link = S.file = undefined;
-      m.innerHTML = '<div class="n-bar">' + ib('back', 'arrow-left', 'Back') + (n.gone ? ib('restore', 'archive-restore', 'Move to inbox') + act('forever', '', 'Delete forever', 'text') :
-          ib('arch', n.arch ? 'inbox' : 'archive', n.arch ? 'Move to inbox' : 'Archive') + ib('drop', 'trash-2', 'Delete') + ib('label', 'tag', 'Labels') + ib('link', 'link', 'Link a note') + ib('ask', 'circle-help', 'Add a question') + ib('more', 'ellipsis-vertical', 'More')) +
+      m.innerHTML = '<div class="n-bar">' + ib('back', 'arrow-left', 'Back') + (n.gone ? ib('restore', 'archive-restore', 'Restore') + act('forever', '', 'Delete forever', 'text') :
+          (raw_(n) ? ib('file', 'archive', 'File') : ib('restore', 'inbox', 'Move to inbox')) + ib('drop', 'trash-2', 'Delete') + ib('label', 'tag', 'Labels') + ib('link', 'link', 'Link a note') + ib('ask', 'circle-help', 'Add a question') + ib('more', 'ellipsis-vertical', 'More')) +
           '<span class="grow"></span>' + (i > -1 ? '<span class="n-count">' + (i + 1) + ' of ' + l.length + '</span>' + ib('open', 'chevron-left', 'Newer', i ? l[i - 1].id : '', i ? '' : ' disabled') + ib('open', 'chevron-right', 'Older', l[i + 1] ? l[i + 1].id : '', l[i + 1] ? '' : ' disabled') : '') + '</div>' +
         '<article class="n-open"><div class="n-subj"><label class="sr" for="n-line">Subject</label><textarea id="n-line" rows="1" placeholder="(no subject)">' + esc(n.line) + '</textarea>' + chips(n, true) + '</div>' +
-        '<div class="n-msg">' + face(n) + '<div><div class="n-head">' + where(n) + '<span class="grow"></span><span class="date">' + (n.no ? 'number ' + esc(n.no) + (n.hub ? ', a starting point' : '') + ', ' : '') + date(when(n), true) + '</span>' + star(n) + (n.gone ? '' : ib('reply', 'reply', 'Reply')) + '</div>' + words_(n) + extras(n) + '<div id="n-sug" role="group" aria-label="Suggestions"></div></div></div>' +
-        (S.file ? '<div class="n-panel"><h2>Which note does it follow?</h2><p>The one it answers, supports or argues with. The number is only its address.</p>' + finder('Search numbered notes') + act('fresh', '', 'Start a new line of thought', 'pill') + '</div>' : '') +
+        '<div class="n-msg">' + face(n) + '<div><div class="n-head">' + where(n) + '<span class="grow"></span><span class="date">' + (n.no ? 'Idea ' + esc(n.no) + (n.hub ? ', a starting point' : '') + ', ' : '') + date(when(n), true) + '</span>' + star(n) + (n.gone ? '' : ib('reply', 'reply', 'Reply')) + '</div>' + words_(n) + extras(n) + '<div id="n-sug" role="group" aria-label="Suggestions"></div></div></div>' +
+        (S.file ? filing(n) : '') +
         '<div id="n-links">' + t + '</div>' +
         (S.link ? '<div class="n-panel"><h2>Link a note</h2>' + finder('Search notes') + '</div>' : '') +
         (S.reply !== undefined ? '<div class="n-reply">' + icon('reply') + '<div><label class="sr" for="n-reply">Reply</label><textarea id="n-reply" rows="3" placeholder="Your reply becomes a new note, linked to this one">' + esc(S.reply) + '</textarea><div class="n-send">' + act('send', '', 'Save', 'go') + '<span class="grow"></span>' + ib('unreply', 'trash-2', 'Discard reply') + '</div></div></div>' :
@@ -254,9 +275,13 @@
     function redo() { if (V.comp) drawComp(); else drawEntry(); }
     function hits() {   /* what the search in the open note finds; with nothing typed, the notes nearest in words */
       var box = $('n-hits'), n = cur(); if (!box) return;
-      var q = V.q.trim(), other = (V.show.file ? filed() : dated()).filter(function (x) { return x !== n && (V.show.file || !linked(n, x)); }), like = q ? [] : near(n, other);
-      var list = q ? other.filter(function (x) { return hit(x, q); }).slice(0, 8) : like.length ? like : other.slice(0, 4);
-      box.innerHTML = (like.length ? '<p>These share words with it:</p>' : '') + list.map(function (x) { return '<button type="button" class="n-row" data-n="' + (V.show.file ? 'file' : 'join') + '" data-id="' + esc(x.id) + '">' + row(x) + '</button>'; }).join('') + (q && !list.length ? '<p>Nothing has those words.</p>' : '');
+      var S = V.show, q = V.q.trim(), other = (S.file ? filed() : dated()).filter(function (x) { return x !== n && (S.file ? !(n.no && under(x.no, n.no)) : !linked(n, x)); }), like = q ? [] : near(n, other);
+      var list = q ? other.filter(function (x) { return hit(x, q); }).slice(0, 8) : like.length ? like : S.file ? newest(other).slice(0, 4) : other.slice(0, 4);
+      if (S.file) {
+        var on = S.after && by(S.after); if (on && list.indexOf(on) < 0) list.unshift(on);
+        box.innerHTML = list.map(function (x) { return '<label class="mi"><input type="radio" name="n-after" data-after="' + esc(x.id) + '"' + (x === on ? ' checked' : '') + '>' + esc(name(x)) + '</label>'; }).join('') + (q && !list.length ? '<p>No idea has those words.</p>' : ''); return;
+      }
+      box.innerHTML = (like.length ? '<p>These share words with it:</p>' : '') + list.map(function (x) { return '<button type="button" class="n-row" data-n="join" data-id="' + esc(x.id) + '">' + esc(name(x)) + '</button>'; }).join('') + (q && !list.length ? '<p>Nothing has those words.</p>' : '');
     }
     function offer(n) {   /* labels already in use, a tap away; while one is being typed, those that match it */
       var typed = $('n-tags').value.split(',').pop().trim().toLowerCase(), has = tags(n), part = typed && has.every(function (t) { return t.toLowerCase() !== typed || !headings().some(function (h) { return h[0] === t && h[1] > 1; }); }) ? typed : '';
@@ -279,7 +304,7 @@
     function shut() { V.menu = null; $('n-menu').hidden = true; }
     function drawMenu(typed) {
       var m = $('n-menu'), n = by(V.id), ns = aimed();
-      if (V.menu === 'more') { m.innerHTML = act('pic', '', 'Add a picture', 'mi') + (n.no ? act('follow', '', 'Write what follows', 'mi') + act('placeall', '', 'Forward this and all after it to a draft', 'mi') + act('hub', '', n.hub ? 'Not a starting point' : 'Make it a starting point', 'mi') + act('unfile', '', 'Take the number off', 'mi') : act('number', '', 'Give it a number', 'mi')); return; }
+      if (V.menu === 'more') { m.innerHTML = act('pic', '', 'Add a picture', 'mi') + (n.no ? act('follow', '', 'Write the next idea', 'mi') + act('file', '', 'Move to another thread', 'mi') + act('placeall', '', 'Start a draft from here on', 'mi') + act('hub', '', n.hub ? 'Not a starting point' : 'Mark as a starting point', 'mi') : ''); return; }
       if (!$('n-lab')) m.innerHTML = '<label for="n-lab">Label as:</label><input type="text" id="n-lab" autocomplete="off" placeholder="Search or create"><div id="n-labs"></div>';
       var q = typed.trim().toLowerCase(), h = headings().filter(function (x) { return x[0].toLowerCase().indexOf(q) > -1; });
       $('n-labs').innerHTML = h.map(function (x) { return '<label class="mi"><input type="checkbox" data-label="' + esc(x[0]) + '"' + (ns.every(function (y) { return tags(y).indexOf(x[0]) > -1; }) ? ' checked' : '') + '>' + esc(x[0]) + '</label>'; }).join('') + (q && !h.some(function (x) { return x[0].toLowerCase() === q; }) ? act('newlabel', typed.trim(), 'Create “' + esc(typed.trim()) + '”', 'mi') : '');
@@ -291,9 +316,9 @@
     window.addEventListener('popstate', function (ev) { if (!A.data() || el.hidden) return; var s = ev.state || { v: 'notes', box: 'inbox' }; leave(); V.comp = null; V.box = s.box; V.id = s.id; V.show = {}; V.q = ''; V.picked = []; setFind(''); A.go(s.v); });
     function setFind(t) { V.find = t; if ($('n-find').value !== t) $('n-find').value = t; }
     function leave() {   /* a reply that was begun is kept; a note with nothing in it is not */
-      var n = cur(), t = (V.show.reply || '').trim(); shut();
+      var n = cur(), t = (V.show.reply || '').trim(), bare = n && n.no && !n.line && !n.body && !n.mine && !n.pic; shut();
       if (t) { V.show.reply = undefined; answer(n, t); }
-      if (n && blank(n)) { A.data().notes = raw().filter(function (x) { return x !== n; }); A.changed(); }
+      if (n && (blank(n) || bare)) { A.data().notes = raw().filter(function (x) { return x !== n; }); A.changed(); }
     }
     function go(box, id) { leave(); V.box = box; V.id = id; V.comp = null; V.prev = null; V.show = {}; V.q = ''; A.go('notes'); mark(); document.getElementById('app').scrollTop = 0; scrollTo(0, 0); }
     function open(id) { if (id && by(id).gone && V.box !== 'trash') V.box = 'trash'; go(V.box, id); }
@@ -315,7 +340,7 @@
       takeStep();   /* a step typed but not entered */
       var g = ev.target.closest('[data-box]'), v = ev.target.closest('#n-nav [data-v]');
       if (g || v || ev.target.id === 'n-scrim') el.classList.remove('nav-open');
-      if (g) { V.picked = []; V.flick = []; setFind(''); return go(g.getAttribute('data-box'), null); }
+      if (g) { V.picked = []; setFind(''); return go(g.getAttribute('data-box'), null); }
       if (v) { leave(); V.comp = V.id = null; drawComp(); A.go(v.getAttribute('data-v')); return mark(); }
       var b = ev.target.closest('[data-n]'); if (!b) { if (V.menu && !ev.target.closest('#n-menu')) shut(); return; }
       var k = b.getAttribute('data-n'), id = b.getAttribute('data-id'), x = id && by(id), S = V.show, n = cur(), ns = x ? [x] : aimed();
@@ -329,14 +354,20 @@
       if (k === 'close') return close();
       if (k === 'mini' || k === 'full') { V.size = V.size === k ? '' : k; $('n-comp').className = V.size; return; }
       if (k === 'used') return A.openPiece(id);
-      if (k === 'shuffle') { shuffle(); V.picked = []; return draw(); }
+      if (k === 'rest') { V.more = b.getAttribute('aria-expanded') !== 'true'; drawNav(); $('n-nav').querySelector('[data-n="rest"]').focus(); return; }
+      if (k === 'notoday') { try { localStorage.setItem('zib.day', new Date().toDateString()); } catch (e) {} return drawBox(); }
+      if (k === 'file' && ns.length === 1) {
+        if (V.id !== ns[0].id) { V.picked = []; open(ns[0].id); S = V.show; n = cur(); }
+        var up = toFollow(n); S.file = true; S.link = false; S.idea = n.line; S.after = up ? up.id : ''; V.q = ''; drawEntry(); $('n-idea').focus(); $('n-file').scrollIntoView({ block: 'nearest' }); return;
+      }
+      if (k === 'unfile') { S.file = false; return drawEntry(); }
       if (k === 'place') { var p = shownOrder(V.picked); V.picked = []; return A.place(p); }
       if (k === 'piece') return A.place(shown().slice().reverse(), V.box.slice(1).replace(/^./, function (c) { return c.toUpperCase(); }));
       if (k === 'place1') return A.place([n]);
-      if (k === 'placeall') return A.place([n].concat(filed().filter(function (y) { return under(y.no, n.no); })));
+      if (k === 'placeall') { n = x || n; return A.place([n].concat(filed().filter(function (y) { return under(y.no, n.no); })), cut(name(n), 80)); }
       if (k === 'pic') { S.pic = true; redo(); return $('n-step').focus(); }
       if (k === 'ink') { S.pic = S.ink = true; return redo(); }
-      if (k === 'link' || k === 'number') { S.link = k === 'link'; S.file = k === 'number'; V.q = ''; redo(); return $('n-q').focus(); }
+      if (k === 'link') { S.link = true; S.file = false; V.q = ''; redo(); return $('n-q').focus(); }
       if (k === 'ask') { (n.asks = asks(n)).push({ q: '' }); redo(); return last('[data-ask]'); }
       if (k === 'reply') { if (S.reply === undefined) S.reply = ''; drawEntry(); return $('n-reply').focus(); }
       if (k === 'unreply') { S.reply = undefined; return drawEntry(); }
@@ -347,9 +378,13 @@
       if (k === 'newlabel') { setLabel(id, true); $('n-lab').value = ''; drawMenu(''); return $('n-lab').focus(); }
       if (k === 'untag') { n.tags = tags(n).filter(function (t) { return t !== id; }); return done('Label removed.'); }
       if (k === 'send') { if (!(S.reply || '').trim()) return $('n-reply').focus(); answer(n, S.reply.trim()); S.reply = undefined; return done('Saved as a new note, linked to this one.'); }
-      if (k === 'follow') { var f = make('', behind(n.no)); f.tags = tags(n).slice(); open(f.id); return $('n-body').focus(); }
-      if (k === 'arch') { var to = !ns[0].arch; ns.forEach(function (y) { y.arch = to; }); if (V.id) V.id = null; V.picked = []; return done(to ? many(ns, 'archived.', 'archived.') : many(ns, 'moved to the inbox.', 'moved to the inbox.')); }
-      if (k === 'drop' || k === 'restore') { ns.forEach(function (y) { if (k === 'drop') y.gone = new Date().toISOString(); else { delete y.gone; y.arch = false; } }); tidy(); V.id = null; V.picked = []; return done(k === 'drop' ? many(ns, 'moved to Trash.', 'moved to Trash.') : many(ns, 'moved to the inbox.', 'moved to the inbox.')); }
+      if (k === 'follow') { var f = make('', behind(n.no)); f.tags = tags(n).slice(); f.links = [{ to: n.id, why: '' }]; V.box = 'ideas'; open(f.id); return $('n-body').focus(); }
+      if (k === 'filego') {
+        var moved = n.no, to = S.after && by(S.after); if ((S.idea || '').trim()) n.line = S.idea.trim(); fileAt(n, to); S.file = false; if (!moved) V.id = null;
+        return done((moved ? 'Moved' : 'Filed') + (to ? ' behind “' + cut(name(to), 50) + '”.' : moved ? ' to a thread of its own.' : ' as a new thread.'));
+      }
+      if (k === 'file') { ns = shownOrder(ns.map(function (y) { return y.id; })).filter(raw_); ns.forEach(function (y) { fileAt(y, toFollow(y)); }); V.picked = []; return done(ns.length + ' notes filed under Ideas.'); }
+      if (k === 'drop' || k === 'restore') { ns.forEach(function (y) { if (k === 'drop') y.gone = new Date().toISOString(); else if (y.gone) delete y.gone; else { y.arch = false; y.no = ''; delete y.hub; } }); tidy(); V.id = null; V.picked = []; return done(k === 'drop' ? many(ns, 'moved to Trash.', 'moved to Trash.') : V.box === 'trash' ? many(ns, 'restored.', 'restored.') : many(ns, 'moved to the inbox.', 'moved to the inbox.')); }
       if (k === 'forever' || k === 'discard') {
         var out = (k === 'discard' ? [n] : ns).map(function (y) { return y.id; }), was = k === 'discard' && blank(n);
         A.data().notes = raw().filter(function (y) { return out.indexOf(y.id) < 0; }); raw().forEach(function (y) { y.links = y.links.filter(function (l) { return out.indexOf(l.to) < 0; }); });
@@ -357,9 +392,6 @@
         A.changed(); if (A.where() === 'notes') draw(); else { drawNav(); drawComp(); } if (!was) A.tell(k === 'discard' ? 'Note discarded.' : 'Deleted forever.', true); return;
       }
       if (k === 'pair') { var o = shownOrder(V.picked), first = o[0]; o.slice(1).forEach(function (y) { if (!linked(first, y)) first.links.push({ to: y.id, why: '' }); }); V.picked = []; A.changed(); open(first.id); last('.why'); return A.tell('Linked.', true); }
-      if (k === 'file') { n.no = behind(x.no); S.file = false; return done('It is now ' + n.no + ', behind ' + x.no + '.'); }
-      if (k === 'fresh') { n.no = fresh(); S.file = false; return done('It is now ' + n.no + ', a new line of thought.'); }
-      if (k === 'unfile') { n.no = ''; delete n.hub; return done('The number is off.'); }
       if (k === 'hub') { n.hub = !n.hub; return done(); }
       if (k === 'join') return join(id);
       if (k === 'unlink') { n.links = n.links.filter(function (l) { return l.to !== id; }); x.links = x.links.filter(function (l) { return l.to !== n.id; }); A.changed(); redo(); return A.tell('Unlinked.', true); }
@@ -369,6 +401,7 @@
     el.addEventListener('change', function (ev) {
       var e = ev.target, p = e.getAttribute('data-pick'), d = e.getAttribute('data-done'), s = e.getAttribute('data-step'), t = e.getAttribute('data-label');
       if (p) { V.picked = V.picked.filter(function (x) { return x !== p; }); if (e.checked) V.picked.push(p); drawBulk(); }
+      else if (e.name === 'n-after') V.show.after = e.getAttribute('data-after');
       else if (e.id === 'n-every') { V.picked = e.checked ? shown().map(function (n) { return n.id; }) : []; drawList(); }
       else if (t) { A.remember(); setLabel(t, e.checked); }
       else if (d) { by(e.getAttribute('data-id')).asks[+d].done = e.checked; A.changed(); drawNav(); if (V.box === 'asks' && !cur()) drawBox(); }
@@ -399,6 +432,7 @@
       if (e.id === 'n-q') { V.q = e.value; return hits(); }
       if (!n || !/^n-|^$/.test(e.id) || e.type === 'checkbox' || e.id === 'n-step') return;
       if (e.tagName === 'TEXTAREA') A.grow(e);
+      if (e.id === 'n-idea') { V.show.idea = e.value.replace(/\n/g, ' '); return; }
       if (e.id === 'n-reply') { V.show.reply = e.value; return; }
       if (e.id === 'n-line') n.line = e.value.replace(/\n/g, ' '), soon(); else if (e.id === 'n-body') { n.body = e.value; typing(e); soon(); } else if (e.id === 'n-mine') { n.mine = e.value; typing(e); soon(); } else if (e.id === 'n-at') n.at = e.value;
       else if (e.id === 'n-tags') { n.tags = readTags(e.value); offer(n); soon(); }
@@ -410,11 +444,13 @@
       var e = ev.target; if (ev.isComposing) return;
       A.sugKeys(ev); if (ev.defaultPrevented) return;
       var cmd = ev.ctrlKey || ev.metaKey;
+      if (ev.key === 'Escape' && V.show.file && e.closest('#n-file')) { ev.preventDefault(); return el.querySelector('[data-n="unfile"]').click(); }
       if (ev.key === 'Escape' && V.menu) { ev.preventDefault(); return shut(); }
       if (cmd && ev.key === 'Enter' && e.id === 'n-reply') { ev.preventDefault(); return el.querySelector('[data-n="send"]').click(); }
       if (V.comp && (ev.key === 'Escape' || (ev.key === 'Enter' && cmd))) { ev.preventDefault(); return close(); }
       if (ev.key !== 'Enter' || ev.shiftKey) return;
       if (e.id === 'n-step') { ev.preventDefault(); if (takeStep()) { redo(); $('n-step').focus(); } }
+      else if (e.id === 'n-idea' || e.name === 'n-after') { ev.preventDefault(); el.querySelector('[data-n="filego"]').click(); }
       else if (e.id === 'n-lab') { ev.preventDefault(); var b = $('n-labs').querySelector('[data-n]') || $('n-labs').querySelector('input'); if (b && e.value.trim()) b.click(); }
       else if (V.comp && /^n-(where|at|tags|line)$/.test(e.id)) { ev.preventDefault(); $({ 'n-where': 'n-line', 'n-at': 'n-line', 'n-line': 'n-tags', 'n-tags': 'n-body' }[e.id]).focus(); }
       else if (e.id === 'n-line') { ev.preventDefault(); $('n-body').focus(); }
@@ -431,7 +467,7 @@
       else if ((k === 'j' || k === 'k') && !V.id) { var i = rows.indexOf(r) + (k === 'j' ? 1 : -1), to = rows[Math.max(0, Math.min(rows.length - 1, i))]; if (to) to.querySelector('.open').focus(); }
       else if (k === 'j' || k === 'k') { var bs = el.querySelectorAll('.n-bar [data-n="open"]'); if (bs.length) bs[k === 'j' ? 1 : 0].click(); }
       else if (k === 'x' && r) r.querySelector('input').click();
-      else if (k === 's') press('star'); else if (k === 'e' || k === '#') { var at = rows.indexOf(r); press(k === 'e' ? 'arch' : 'drop'); rows = el.querySelectorAll('#n-main [data-row] .open'); if (r && rows.length) rows[Math.min(at, rows.length - 1)].focus(); }
+      else if (k === 's') press('star'); else if (k === 'e' || k === '#') { var at = rows.indexOf(r); press(k === 'e' ? 'file' : 'drop'); if (k === 'e') { ev.preventDefault(); return; } rows = el.querySelectorAll('#n-main [data-row] .open'); if (r && rows.length) rows[Math.min(at, rows.length - 1)].focus(); }
       else if (k === 'l') press('label'); else if (V.id && k === 'r') press('reply'); else if (V.id && k === 'u') press('back'); else return;
       ev.preventDefault();
     });

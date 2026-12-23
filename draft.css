@@ -48,7 +48,14 @@
 .n-h { margin: 1.5rem 1.2rem .4rem; font-size: .8rem; font-weight: 500; color: var(--soft); }
 #n-main .n-ask .n-row { padding-left: 0; border: 0; } .n-done { opacity: .65; } .n-done b { text-decoration: line-through; }
 .n-ask { display: flex; align-items: center; gap: .9rem; border-bottom: 1px solid var(--rule); } .n-ask > input { flex: none; margin-left: 1.2rem; } .n-msg .n-ask > input, .c-form .n-ask > input { margin-left: 0; }
-.n-card { display: flex; gap: 1rem; padding: 1.2rem; border-bottom: 1px solid var(--rule); } .n-card > div { flex: 1; min-width: 0; max-width: 46rem; } #n-main .n-card .n-row { padding: 0; border: 0; font-size: 1.05rem; } .n-card small { color: var(--soft); } .n-card p { margin: .5rem 0 0; } .n-card + .pill { margin: 1.2rem; }
+/* ideas, as threads */
+.n-idea { display: flex; align-items: center; padding-right: .8rem; } .n-idea.top { border-top: 1px solid var(--rule); } .n-idea.top:first-child { border-top: 0; } .n-idea.top .n-row { font-weight: 500; }
+#n-main .n-idea .n-row { flex: 1; min-width: 0; padding-top: .5rem; padding-bottom: .5rem; border: 0; } .n-idea small { display: inline-block; min-width: 2.2rem; color: var(--faint); font-weight: 400; }
+/* one older note a day */
+.n-day { display: flex; align-items: center; margin: .7rem 1rem; padding-right: .3rem; border-radius: 12px; background: var(--side); }
+.n-day .open { flex: 1; min-width: 0; padding: .7rem 1rem; border: 0; border-radius: 12px; text-align: left; } .n-day small { display: block; margin-bottom: .1rem; color: var(--soft); } .n-day span { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; color: var(--soft); } .n-day b { color: var(--ink); font-weight: 500; }
+/* filing */
+#n-idea { margin: .4rem 0 .6rem; padding: .6rem .7rem; border: 1px solid var(--faint); border-radius: 4px; background: var(--paper); } #n-file > label:first-of-type { color: var(--soft); } #n-file .mi { padding: .5rem; border-radius: 6px; } #n-file .n-finder { display: flex; flex-direction: column-reverse; gap: .3rem; } #n-file input[type="radio"] { flex: none; width: 1.1rem; height: 1.1rem; margin: 0; accent-color: var(--ink); }
 #n-graph { position: relative; height: calc(100vh - 9rem); min-height: 20rem; } .n-say { margin: 0; padding: .7rem 1.2rem; color: var(--soft); }
 
 /* one note */
@@ -62,7 +69,7 @@
 .n-head > .grow { flex: 1 0 0; } .n-head .date { color: var(--soft); font-size: .75rem; }
 #n-pg { display: flex; align-items: center; gap: .4rem; color: var(--soft); } #n-at { width: 4rem !important; padding: .15rem .4rem !important; border: 1px solid var(--rule) !important; }
 #n-body, #n-mine { display: block; line-height: 1.6; } .n-open #n-body, .n-open #n-mine { max-width: 52rem; font-size: .95rem; }
-#n-mine, .n-card .mine { margin-top: .9rem; padding-left: .8rem; border-left: 1px solid var(--faint); color: var(--ink); }   /* set off like quoted text */
+#n-mine { margin-top: .9rem; padding-left: .8rem; border-left: 1px solid var(--faint); color: var(--ink); }   /* set off like quoted text */
 .n-chain { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 0; margin: .8rem 0 .4rem; } .n-chain > * { width: auto; max-width: 100%; padding: .35rem .7rem; border: 1px solid var(--faint); border-radius: 8px; } .n-chain input[type="text"] { width: auto; border-radius: 8px; } .n-chain input#n-step { border-style: dashed; } .n-chain > i { padding: 0 .45rem; border: 0; font-style: normal; color: var(--soft); }
 .n-ink { display: block; width: 100%; max-width: 40rem; margin-top: .8rem; border: 1px solid var(--rule); border-radius: 8px; fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; } #n-pen { touch-action: none; cursor: crosshair; }
 .n-ask textarea { padding: .5rem 0; }

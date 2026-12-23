@@ -4,10 +4,12 @@ A running notebook to think and write in, at https://kabirsinghji.github.io/ziba
 the app and holds no notes. Those save themselves to `notes.json` in a private repository, `zibaldone-notes`, with a
 GitHub token kept on the device.
 
-- **Notes.** Laid out and worked like mail: an inbox, stars, labels, archive, trash, search, a compose window and mail's
-  keyboard shortcuts (listed under Settings). A note can hold what one thinks of it, a picture (a chain of steps or a
-  sketch) and open questions, which are gathered under Questions. An idea worth developing can be given a number behind
-  another, as in Luhmann's Zettelkasten (1, 1a, 1b, 1a1, 2).
+- **Notes.** Laid out and worked like mail: an inbox, stars, labels, trash, search, a compose window and mail's keyboard
+  shortcuts (listed under Settings). A note can hold what one thinks of it, a picture (a chain of steps or a sketch) and
+  open questions, which are gathered under Questions. One older note comes back at the top of the inbox each day.
+- **Ideas.** The inbox is the zibaldone, whatever was caught as it came. Filing a note is the Zettelkasten's part: it is
+  put in one sentence and behind the idea it follows, and gets its number from that (1, 1a, 1b, 1a1, 2). Ideas shows
+  them as threads, and a thread can start a draft.
 - **Links.** A reply is a new note linked to the one it answers. Typing `[[` or Ctrl+K links one that exists, and notes
   selected in a list can be linked together. Linked notes stand under each other as a conversation, and all together in
   Map of links.

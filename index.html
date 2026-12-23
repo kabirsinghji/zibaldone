@@ -11,8 +11,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Zibaldone">
-<link rel="stylesheet" href="style.css?v=3">
-<link rel="stylesheet" href="draft.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="draft.css?v=4">
 </head>
 <body>
 <div class="wrap locked">
@@ -33,6 +33,12 @@
   <main id="app"></main>
   <section id="set" class="card" hidden><div class="n-bar"><button type="button" class="ib" id="set-back" data-icon="arrow-left" data-tip="Back" aria-label="Back"></button><h2>Settings</h2></div><div class="narrow">
     <p class="note" id="note" role="status"></p>
+    <h2>From a note to an idea</h2>
+    <ul>
+      <li><b>Inbox</b> is for whatever you catch. It can stay messy.</li>
+      <li><b>File</b> a note that has something in it: say it in one sentence of your own and pick the idea it follows. You can leave either as it is.</li>
+      <li><b>Ideas</b> shows what you filed as threads. A thread can become a draft.</li>
+    </ul>
     <h2>Linking notes</h2>
     <ul>
       <li><b>Reply</b> to an open note. The reply is a new note, linked to it.</li>
@@ -44,7 +50,7 @@
     <h2>Labels</h2>
     <p>Type <kbd>#</kbd> in a note, or press one of the labels suggested underneath as you write.</p>
     <h2>Keyboard shortcuts</h2>
-    <p class="keys"><kbd>c</kbd> compose <kbd>/</kbd> search <kbd>j</kbd> <kbd>k</kbd> older, newer <kbd>Enter</kbd> open <kbd>u</kbd> back <kbd>r</kbd> reply <kbd>x</kbd> select <kbd>s</kbd> star <kbd>e</kbd> archive <kbd>#</kbd> delete <kbd>l</kbd> label <kbd>z</kbd> undo <kbd>Ctrl</kbd> <kbd>Enter</kbd> save</p>
+    <p class="keys"><kbd>c</kbd> compose <kbd>/</kbd> search <kbd>j</kbd> <kbd>k</kbd> older, newer <kbd>Enter</kbd> open <kbd>u</kbd> back <kbd>r</kbd> reply <kbd>x</kbd> select <kbd>s</kbd> star <kbd>e</kbd> file <kbd>#</kbd> delete <kbd>l</kbd> label <kbd>z</kbd> undo <kbd>Ctrl</kbd> <kbd>Enter</kbd> save</p>
     <h2>Saving</h2>
     <p>What you write saves itself to <code>notes.json</code> in a private repository, <code>zibaldone-notes</code>. Only you can read it. This page itself is public but holds none of it.</p>
     <p>It needs a GitHub access token, kept on this device. If the admin pages of the main site or Khyal have one here, it works with that. Better is one of its own that can reach only what it needs:</p>
@@ -73,11 +79,11 @@
     <div id="ph-out"></div>
   </div></section>
 </div>
-<script src="icons.js?v=3"></script>
-<script src="graph.js?v=3"></script>
-<script src="notes.js?v=3"></script>
-<script src="draft.js?v=3"></script>
-<script src="tip.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="icons.js?v=4"></script>
+<script src="graph.js?v=4"></script>
+<script src="notes.js?v=4"></script>
+<script src="draft.js?v=4"></script>
+<script src="tip.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
