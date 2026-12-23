@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Zibaldone</title>
+<meta name="description" content="A running notebook to think and write in.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Zibaldone">
+<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="draft.css?v=1">
+</head>
+<body>
+<div class="wrap locked">
+  <form class="gate" id="gate">
+    <h1>Zibaldone</h1>
+    <label class="f"><span>Password</span><input type="password" id="gate-pw" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" required></label>
+    <label class="check"><input type="checkbox" id="gate-stay"> Stay unlocked on this device</label>
+    <button type="submit" class="primary">Unlock</button>
+    <p class="note err" id="gate-err" role="alert" hidden>That password does not open this page.</p>
+  </form>
+  <header class="bar"><h1>Zibaldone</h1><span class="grow"></span><button type="button" class="quiet" id="settings">Settings</button></header>
+  <p class="note" id="note" role="status"></p>
+  <main id="app"></main>
+  <section id="set" class="narrow" hidden>
+    <p>What you write saves itself to <code>notes.json</code> in a private repository, <code>zibaldone-notes</code>. Only you can read it. This page itself is public but holds none of it.</p>
+    <p>It needs a GitHub access token, kept on this device. If the admin pages of the main site or Khyal have one here, it works with that. Better is one of its own that can reach only what it needs:</p>
+    <ol>
+      <li>Open <a href="https://github.com/settings/personal-access-tokens/new?name=zibaldone&amp;description=The+Zibaldone&amp;contents=write" target="_blank" rel="noopener">a new token on GitHub</a>.</li>
+      <li>Under <b>Repository access</b>, choose <b>Only select repositories</b>: <code>zibaldone-notes</code>, and <code>khyalee</code> to publish there from here.</li>
+      <li>Under <b>Permissions</b>, check that <b>Contents</b> is Read and write, and nothing else is.</li>
+      <li>Generate it, copy it, paste it here and press Connect.</li>
+    </ol>
+    <label class="f"><span>Access token</span><input type="password" id="token" autocomplete="off" spellcheck="false" placeholder="github_pat_…"></label>
+    <label class="f"><span>Repository for the notes</span><input type="text" id="repo" spellcheck="false"></label>
+    <label class="check"><input type="checkbox" id="remember"> Remember the token on this device</label>
+    <button type="button" class="primary" id="connect">Connect</button>
+    <button type="button" class="quiet" id="forget">Forget the token</button>
+
+    <h2>On your phone</h2>
+    <p>Once this computer is connected with a token of its own (above), make a code and scan it with your phone&rsquo;s camera. The phone then has the same Zibaldone.</p>
+    <ol>
+      <li>Type the password and press Make a code.</li>
+      <li>Scan it, open the link, and type the password there once. Tick <b>Stay unlocked</b> if you like.</li>
+      <li>Add the page to your home screen: on an iPhone, Share, then Add to Home Screen; on Android, the menu, then Add to Home screen.</li>
+    </ol>
+    <label class="f"><span>Password</span><input type="password" id="ph-pw" autocomplete="off"></label>
+    <button type="button" id="ph-make">Make a code</button>
+    <p class="note" id="ph-note" role="status"></p>
+    <div id="ph-out"></div>
+  </section>
+</div>
+<script src="graph.js?v=1"></script>
+<script src="notes.js?v=1"></script>
+<script src="draft.js?v=1"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>
