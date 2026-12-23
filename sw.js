@@ -1,6 +1,6 @@
 /* Lets the page open with no signal, so a thought can be written down anywhere. It always asks the network first and
    falls back on the last copy it saw; GitHub is never answered from here. */
-var FILES = ['./', 'style.css', 'draft.css', 'app.js', 'draft.js', 'notes.js', 'icons.js', 'graph.js', 'favicon.svg', 'fonts/roboto-latin-400-normal.woff2', 'fonts/roboto-latin-500-normal.woff2'];
+var FILES = ['./', 'style.css', 'draft.css', 'app.js', 'draft.js', 'notes.js', 'icons.js', 'tip.js', 'graph.js', 'favicon.svg', 'fonts/roboto-latin-400-normal.woff2', 'fonts/roboto-latin-500-normal.woff2'];
 self.addEventListener('install', function (e) { self.skipWaiting(); e.waitUntil(caches.open('zibaldone').then(function (c) { return c.addAll(FILES); })); });
 self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim()); });
 self.addEventListener('fetch', function (e) {

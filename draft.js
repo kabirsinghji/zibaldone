@@ -213,7 +213,7 @@
   function markup() {
     A.el.innerHTML =
       '<nav id="n-nav" aria-label="Boxes and labels"></nav><div id="n-scrim"></div><div class="card"><div id="dv-notes"><div id="n-main"></div></div><div id="dv-drafts" hidden></div>' +
-      '<div class="n-bar" id="w-bar2"><button type="button" class="ib" id="w-back" title="Back to drafts" aria-label="Back to drafts">' + window.ZibIcon('arrow-left') + '</button>' +
+      '<div class="n-bar" id="w-bar2"><button type="button" class="ib" id="w-back" data-tip="Back to drafts" aria-label="Back to drafts">' + window.ZibIcon('arrow-left') + '</button>' +
         '<span class="seg" id="w-modes" role="group" aria-label="How the page is shown"><button type="button" data-m="outline">Outline</button><button type="button" data-m="draft">Draft</button><button type="button" data-m="read">Read</button></span>' +
         '<span class="grow"></span><button type="button" class="pill" id="w-exp">Export</button></div>' +
       /* writing: the notes, and the page */
@@ -334,9 +334,10 @@
     var id = art().id, a = JSON.stringify(art()), n = JSON.stringify(D().notes);
     V.undo = function () { var x = D().articles.filter(function (y) { return y.id === id; })[0], was = JSON.parse(a); if (x) { x.page = was.page; x.loose = was.loose; } D().notes = JSON.parse(n); };
   }
+  function linger() { clearTimeout(told); told = setTimeout(function () { $('w-told').hidden = true; }, 7000); }
   function tell(msg, undo) {
     clearTimeout(told); $('w-told').innerHTML = esc(msg) + (undo ? '<button type="button" class="link" id="w-undo">Undo</button>' : ''); $('w-told').hidden = false;
-    told = setTimeout(function () { $('w-told').hidden = true; }, 7000);
+    linger();
   }
   function put(e, before, after) {   /* words into a field where the caret is */
     e.setRangeText(before + after, e.selectionStart, e.selectionEnd, 'end');
@@ -808,6 +809,7 @@
     $('w-exp').onclick = function () { view(V.view === 'export' ? 'write' : 'export'); };
     $('w-style').onchange = $('ex-style').onchange = function () { setStyle(this.value); };
     $('w-del').onclick = function () { var a = art(); if (!confirm('Delete “' + (a.title || 'Untitled') + '” and what is set aside from it? Your notes stay.')) return; D().articles = D().articles.filter(function (x) { return x !== a; }); V.art = V.ghost = null; changed(); view('drafts'); };
+    $('w-told').addEventListener('pointerenter', function () { clearTimeout(told); }); $('w-told').addEventListener('pointerleave', linger);   /* it waits while it is being read */
     $('w-told').addEventListener('click', function (ev) { if (ev.target.id !== 'w-undo') return; V.undo(); $('w-told').hidden = true; changed(); draw(); });
     var W = $('dv-write');
     W.addEventListener('mousedown', function (ev) { if (ev.target.closest('[data-a="cite"], [data-a="note"]')) ev.preventDefault(); });   /* keep the caret where it is */
