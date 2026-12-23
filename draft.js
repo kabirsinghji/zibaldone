@@ -1,5 +1,5 @@
-/* The page. The Zibaldone is one running book of entries, laid out like mail (notes.js).
-   Write is one page, with those entries beside it. The page is an outline, a draft or the finished text, whichever is asked for: a point is one line, its paragraph, and the sentence that
+/* The page. The notes are laid out like mail (notes.js).
+   A draft is one page, with the notes beside it. The page is an outline, a draft or the finished text, whichever is asked for: a point is one line, its paragraph, and the sentence that
    connects it to the point before. Then a library of sources with citation styles, and ways out: Word, Markdown, LaTeX,
    Substack, a page to print, or Khyal.
 
@@ -212,20 +212,19 @@
   /* ------------------------------------------------------------------ the page -- */
   function markup() {
     A.el.innerHTML =
-      '<div class="w-bar"><span class="seg" id="w-tabs" role="group" aria-label="Parts"><button type="button" data-v="notes">Zibaldone</button><button type="button" data-v="write">Write</button><button type="button" data-v="refs">Sources</button></span><span class="grow"></span><span id="w-state" role="status"></span></div>' +
-      '<div id="dv-notes" class="z"></div>' +
-      '<div class="w-bar w-bar2" id="w-bar2"><label class="sr" for="w-pick">Piece</label><select id="w-pick"></select><button type="button" class="quiet" id="w-new">New piece</button>' +
+      '<nav id="n-nav" aria-label="Boxes and labels"></nav><div id="n-scrim"></div><div class="card"><div id="dv-notes"><div id="n-main"></div></div><div id="dv-drafts" hidden></div>' +
+      '<div class="n-bar" id="w-bar2"><button type="button" class="ib" id="w-back" title="Back to drafts" aria-label="Back to drafts">' + window.ZibIcon('arrow-left') + '</button>' +
         '<span class="seg" id="w-modes" role="group" aria-label="How the page is shown"><button type="button" data-m="outline">Outline</button><button type="button" data-m="draft">Draft</button><button type="button" data-m="read">Read</button></span>' +
-        '<span class="grow"></span><button type="button" class="quiet" id="w-exp">Export</button></div>' +
+        '<span class="grow"></span><button type="button" class="pill" id="w-exp">Export</button></div>' +
       /* writing: the notes, and the page */
       '<div id="dv-write" class="w">' +
-        '<aside id="w-tray"><label class="sr" for="w-add">A new thought</label><textarea id="w-add" rows="2" enterkeyhint="done" placeholder="A thought for later? Enter puts it in the Zibaldone."></textarea><div id="w-loose"></div><h2>Zibaldone</h2><label class="sr" for="w-find">Search the Zibaldone</label><input type="text" id="w-find" placeholder="Search" autocomplete="off"><div id="w-notes"></div></aside>' +
+        '<aside id="w-tray"><label class="sr" for="w-add">A new thought</label><textarea id="w-add" rows="2" enterkeyhint="done" placeholder="A thought for later? Enter saves it as a note."></textarea><div id="w-loose"></div><h2>Your notes</h2><label class="sr" for="w-find">Search your notes</label><input type="text" id="w-find" placeholder="Search" autocomplete="off"><div id="w-notes"></div></aside>' +
         '<div id="w-main"><label class="sr" for="w-title">Title</label><textarea id="w-title" rows="1" placeholder="Title"></textarea>' +
           '<p class="w-hint"><span id="w-hint"></span> <label class="sr" for="w-style">Citation style</label><select id="w-style"></select></p><div id="w-page"></div>' +
-          '<p class="w-foot"><span id="w-count"></span> <button type="button" class="link" id="w-del">Delete this piece</button></p>' +
+          '<p class="w-foot"><span id="w-count"></span> <button type="button" class="link" id="w-del">Delete this draft</button></p>' +
           '</div></div>' +
       /* export */
-      '<div id="dv-export" class="da-ex" hidden><div class="da-exl"><p class="dn-h">Export the piece</p><div id="ex-opts"></div><p class="da-help"><label for="ex-style">Citation style</label> <select id="ex-style"></select></p></div>' +
+      '<div id="dv-export" class="da-ex" hidden><div class="da-exl"><p class="dn-h">Export the draft</p><div id="ex-opts"></div><p class="da-help"><label for="ex-style">Citation style</label> <select id="ex-style"></select></p></div>' +
         '<div class="da-exr"><div class="da-exbar"><span id="ex-what"></span><span id="ex-secbox" hidden><label for="ex-sec">Into the section</label> <select id="ex-sec"></select></span><button type="button" class="primary" id="ex-go"></button></div><p class="note" id="ex-note" role="status"></p><div id="ex-prev" class="da-prev"></div></div></div>' +
       /* references */
       '<div id="dv-refs" class="drf" hidden>' +
@@ -237,30 +236,34 @@
           '<div class="drf-other"><label class="f"><span>Any other style, by its name in the Citation Style Language’s list</span><input type="text" id="r-other" placeholder="for example turabian-fullnote-bibliography" spellcheck="false"></label><button type="button" id="r-load">Use it</button></div>' +
           '<h3 class="dn-h" id="r-citeh">In a footnote</h3><p id="r-cite" class="drf-prev"></p><h3 class="dn-h" id="r-bibh">In the bibliography</h3><p id="r-bibl" class="drf-prev hang"></p>' +
           '<p class="da-help">Pick a source on the left. Changing the style sets every footnote and bibliography in your writing anew.</p></aside>' +
-      '</div>' +
-      '<div id="sug" class="sug" role="listbox" aria-label="Suggestions" hidden></div><div id="w-told" role="status" hidden></div>';
+      '</div></div>' +
+      '<button type="button" class="fab" data-n="compose">' + window.ZibIcon('pencil') + 'Compose</button><div id="n-comp" role="dialog" aria-label="New note" hidden></div><div id="n-menu" hidden></div><div id="sug" class="sug" role="listbox" aria-label="Suggestions" hidden></div><div id="w-told" role="status" hidden></div>';
   }
 
   function view(v) {
     V.view = v; hideSug();
-    $('dv-notes').hidden = v !== 'notes'; $('w-bar2').hidden = v !== 'write' && v !== 'export'; $('dv-write').hidden = v !== 'write'; $('dv-export').hidden = v !== 'export'; $('dv-refs').hidden = v !== 'refs';
+    $('dv-notes').hidden = v !== 'notes'; $('dv-drafts').hidden = v !== 'drafts'; $('w-bar2').hidden = v !== 'write' && v !== 'export'; $('dv-write').hidden = v !== 'write'; $('dv-export').hidden = v !== 'export'; $('dv-refs').hidden = v !== 'refs';
     draw();
   }
   function draw() {
     if (!A.data()) return;
-    drawBar();
-    if (V.view === 'notes') N.draw(); else if (V.view === 'write') drawWrite(); else if (V.view === 'export') drawExport(); else drawRefs();
+    drawBar(); if (V.view !== 'notes') N.nav();
+    if (V.view === 'notes') N.draw(); else if (V.view === 'drafts') drawDrafts(); else if (V.view === 'write') drawWrite(); else if (V.view === 'export') drawExport(); else drawRefs();
   }
   function drawBar() {
-    var a = art(), list = D().articles, all = list.indexOf(a) < 0 ? list.concat([a]) : list;
-    $('w-pick').innerHTML = all.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x === a ? ' selected' : '') + '>' + esc(x.title || 'Untitled') + '</option>'; }).join('');
     [].forEach.call($('w-modes').children, function (b) { b.setAttribute('aria-pressed', V.view === 'write' && b.getAttribute('data-m') === V.mode); });
-    [].forEach.call($('w-tabs').children, function (b) { var v = b.getAttribute('data-v'); b.setAttribute('aria-pressed', v === V.view || (v === 'write' && V.view === 'export')); });
     $('w-exp').setAttribute('aria-pressed', V.view === 'export');
   }
 
+  function drawDrafts() {   /* the pieces being written, listed like drafts in mail */
+    var l = D().articles.slice().reverse();
+    $('dv-drafts').innerHTML = '<div class="n-bar"><button type="button" class="pill" id="w-new">' + window.ZibIcon('plus') + 'New draft</button><span class="grow"></span><span class="n-count">' + (l.length ? '1–' + l.length + ' of ' + l.length : '') + '</span></div>' +
+      (l.map(function (a) { return '<div class="n-mail"><button type="button" class="open" data-art="' + esc(a.id) + '"><span class="who">Draft</span><span class="sub"><b>' + esc(a.title || '(no title)') + '</b><i> - ' + esc(paras(a).filter(function (p) { return !/^## /.test(p.text); }).map(function (p) { return p.text; }).join(' ').slice(0, 200) || 'nothing written yet') + '</i></span><span class="date">' + plural(a.page.length, 'point') + '</span></button></div>'; }).join('') ||
+        '<div class="n-start"><h2>No drafts yet</h2><p>A draft is where notes become an essay. Start one here, or forward a note to one.</p></div>');
+  }
+
   /* ------------------------------------------------------------------ writing -- */
-  var HINT = { outline: 'One point a line. Enter starts the next. Drag to reorder, or drag an entry in.',
+  var HINT = { outline: 'One point a line. Enter starts the next. Drag to reorder, or drag a note in.',
     draft: 'Write each point out in full. Between two points, say how one leads to the next. For a page number, type it after the source: [@key, 45].',
     read: 'As a reader would see it. Press a paragraph to go back and change it. Set in' };
   var LINKS = ['But', 'So', 'Because of this,', 'For example,', 'In the same way,', 'To see why,'];
@@ -271,7 +274,7 @@
     if (document.activeElement !== $('w-title')) $('w-title').value = a.title;
     $('w-hint').textContent = HINT[m]; $('w-style').hidden = m !== 'read'; styleSelect($('w-style'));
     drawTray();
-    $('w-loose').innerHTML = (a.loose.length ? '<h2>Set aside from this piece</h2>' : '') + a.loose.map(function (t) {
+    $('w-loose').innerHTML = (a.loose.length ? '<h2>Set aside from this draft</h2>' : '') + a.loose.map(function (t) {
       var on = V.open === t.id;
       return '<div class="t" draggable="true" data-id="' + esc(t.id) + '">' + field(t, 'line', 'line', 'A thought', 'Thought') + (on ? field(t, 'body', 'more', 'Write as much as you like. It comes with the thought.', 'More of this thought') : t.body ? '<p class="w-more">' + esc(t.body.length > 90 ? t.body.slice(0, 88) + '…' : t.body) + '</p>' : '') +
         '<div class="acts">' + press('place', t, 'Put on the page') + press('open', t, on ? 'Close' : 'Write more') + press('drop', t, 'Delete') + '</div></div>';
@@ -284,7 +287,7 @@
         return join + '<div class="it' + (t.head ? ' head' : '') + '" data-id="' + esc(t.id) + '"><span class="grip" draggable="true" title="Drag to move" aria-hidden="true">⠿</span><div class="top">' + field(t, 'line', 'line', 'The point', 'Point ' + (i + 1)) +
           '<span class="acts">' + (m === 'draft' ? press('cite', t, 'Cite') + press('note', t, 'Footnote') : '') + press('up', t, 'Up') + press('down', t, 'Down') + press('head', t, t.head ? 'Not a heading' : 'Heading') + press('aside', t, 'Set aside') + '</span></div>' +
           (m === 'draft' ? field(t, 'body', 'body', 'Say it in full…', 'Paragraph ' + (i + 1)) : '') + '</div>';
-      }).join('') + '<div id="w-end">' + (a.page.length ? 'Drop an entry here, or ' : 'Start here: drop an entry, or ') + '<button type="button" class="link" data-a="add">' + (a.page.length ? 'add a point' : 'write your first point') + '</button>.</div>';
+      }).join('') + '<div id="w-end">' + (a.page.length ? 'Drop a note here, or ' : 'Start here: drop a note, or ') + '<button type="button" class="link" data-a="add">' + (a.page.length ? 'add a point' : 'write your first point') + '</button>.</div>';
     }
     [].forEach.call($('dv-write').querySelectorAll('textarea'), grow);
     tally();
@@ -292,7 +295,7 @@
   function drawTray() {   /* the notes that are not on this page yet */
     var on = art().page.concat(art().loose).map(function (t) { return t.from; }), list = N.list(V.find).filter(function (n) { return on.indexOf(n.id) < 0; });
     $('w-notes').innerHTML = list.map(function (n) { return '<div class="t" draggable="true" data-note="' + esc(n.id) + '"><p class="w-n">' + N.row(n) + '</p><div class="acts"><button type="button" class="link" data-a="bring" data-id="' + esc(n.id) + '">Put on the page</button><button type="button" class="link" data-a="see" data-id="' + esc(n.id) + '">Open</button></div></div>'; }).join('') ||
-      '<p class="w-say">' + (V.find ? 'Nothing has those words.' : D().notes.length ? 'Every entry is on the page.' : 'What you gather in the Zibaldone shows up here.') + '</p>';
+      '<p class="w-say">' + (V.find ? 'Nothing has those words.' : D().notes.length ? 'Every note is in this draft.' : 'Your notes show up here.') + '</p>';
   }
   function drawRead() {
     var a = art(), id = styleId(), page = $('w-page'), list = paras(a, true);
@@ -315,10 +318,10 @@
   }
   function place(notes, title) {   /* entries onto the page of the piece in hand, or of one with this title */
     if (title) { var old = D().articles.filter(function (x) { return low(x.title) === low(title); })[0]; if (old) V.art = old.id; else { V.ghost = V.art = null; blank().title = title; } view('write'); }
-    var a = art(), on = a.page.map(function (t) { return t.from; }), go = notes.filter(function (n) { return on.indexOf(n.id) < 0; }), where = a.title ? '“' + a.title + '”' : 'your untitled piece';
-    if (!go.length) return tell('Already on the page of ' + where + '.');
+    var a = art(), on = a.page.map(function (t) { return t.from; }), go = notes.filter(function (n) { return on.indexOf(n.id) < 0; }), where = a.title ? '“' + a.title + '”' : 'your untitled draft';
+    if (!go.length) return tell('Already in ' + where + '.');
     remember(); go.forEach(function (n) { a.page.push(point(n)); });
-    changed(); draw(); tell((go.length > 1 ? go.length + ' entries are' : 'It is') + ' now on the page of ' + where + '.', true);
+    changed(); draw(); tell((go.length > 1 ? go.length + ' notes' : 'Note') + ' forwarded to ' + where + '.', true);
   }
   function find(id) { var a = art(); return a.page.concat(a.loose).filter(function (t) { return t.id === id; })[0]; }
   function move(t, to, at) {   /* a thought to a place on the page or in the pile, from wherever it is */
@@ -369,9 +372,10 @@
   /* ------------------------------------------------------------------ sources offered while typing @ -- */
   var SUG = { box: null, items: [], at: 0, start: 0, field: null };
   function hideSug() { if (SUG.box) SUG.box.hidden = true; SUG.items = []; SUG.field = null; }
-  function suggest(field) {
+  function suggest(field, own) {   /* own: { start, items } from the notes, in place of sources */
     var c = field.selectionStart, m = /(^|[\s(\[;])@([\w:.\-]*)$/.exec(field.value.slice(0, c)), items = [];
-    if (m) {
+    if (own) { items = own.items; SUG.start = own.start; }
+    else if (m) {
       var q = low(m[2]), inside = /\[[^\]]*$/.test(field.value.slice(0, c)) && !/\^\[[^\[\]]*$/.test(field.value.slice(0, c));
       D().refs.forEach(function (r) { if (!q || low(r.id).indexOf(q) > -1 || low(family(r)).indexOf(q) > -1 || low(r.title).indexOf(q) > -1) items.push({ say: family(r) + ' ' + year(r), put: inside ? '@' + r.id : '[@' + r.id + ']', small: (r.title || '').slice(0, 60) }); });
       SUG.start = c - m[2].length - 1;
@@ -387,7 +391,7 @@
   function takeSug(i) {
     var f = SUG.field, x = SUG.items[i]; if (!f || !x) return;
     f.setRangeText(x.put, SUG.start, f.selectionStart, 'end'); hideSug(); f.focus();
-    f.dispatchEvent(new Event('input', { bubbles: true }));
+    f.dispatchEvent(new Event('input', { bubbles: true })); if (x.take) x.take();
   }
   function sugKeys(ev) {
     if (!SUG.items.length || SUG.field !== ev.target || SUG.box.hidden) return;
@@ -737,7 +741,7 @@
   var KINDS = [['book', 'Book'], ['article-journal', 'Journal article'], ['chapter', 'Chapter in a book'], ['thesis', 'Thesis'], ['report', 'Report'], ['paper-conference', 'Conference paper'], ['webpage', 'Web page'], ['manuscript', 'Manuscript'], ['article-newspaper', 'Newspaper article'], ['article-magazine', 'Magazine article'], ['article', 'Other']];
   function citedIn(k) {
     var a = D().articles.filter(function (x) { return cited(texts(x)).indexOf(k) > -1; }).length, n = D().notes.filter(function (x) { return x.src === k || cited(x.body + ' ' + (x.mine || '')).indexOf(k) > -1; }).length;
-    return [a ? plural(a, 'piece') : '', n ? plural(n, 'entry', 'entries') : ''].filter(Boolean).join(', ') || 'not yet';
+    return [a ? plural(a, 'draft') : '', n ? plural(n, 'note') : ''].filter(Boolean).join(', ') || 'not yet';
   }
   function drawStyles() {   /* in place where it can be: a button redrawn under the pointer loses its click */
     var id = styleId(), list = STYLES.concat(builtIn(id) ? [] : [[id, styleName(id)]]), box = $('r-styles');
@@ -787,20 +791,23 @@
     SUG.box = $('sug');
     SUG.box.addEventListener('mousedown', function (ev) { ev.preventDefault(); });   /* keep the caret where it is */
     SUG.box.addEventListener('click', function (ev) { var b = ev.target.closest('.sug-i'); if (b) takeSug(+b.getAttribute('data-i')); });
-    N = window.ZibNotes.mount($('dv-notes'), { data: D, changed: changed, esc: esc, uid: uid, grow: grow, tell: tell, remember: remember, suggest: suggest, sugKeys: sugKeys, place: place,
+    N = window.ZibNotes.mount(A.el, { data: D, changed: changed, where: function () { return V.view; }, go: view, esc: esc, uid: uid, grow: grow, tell: tell, remember: remember, suggest: suggest, sugKeys: sugKeys, place: place,
       sourceName: function (k) { var r = refs()[k]; return family(r) + ' ' + year(r); },
       usedIn: function (n) { return D().articles.filter(function (a) { return a.page.concat(a.loose).some(function (t) { return t.from === n.id; }); }); },
-      openPiece: function (id) { V.art = id; view('write'); } });
-    $('dv-notes').addEventListener('focusout', function (ev) { if (ev.target === SUG.field) hideSug(); });
-    $('w-tabs').addEventListener('click', function (ev) { var b = ev.target.closest('[data-v]'); if (b) { if (b.getAttribute('data-v') === 'notes' && V.view === 'notes') N.open(null); else view(b.getAttribute('data-v')); } });
+      openPiece: function (id) { V.art = id; view('write'); N.mark(); } });
+    A.el.addEventListener('focusout', function (ev) { if (ev.target === SUG.field) hideSug(); });
     $('w-find').addEventListener('input', function () { V.find = this.value; drawTray(); });
     /* writing */
-    $('w-pick').onchange = function () { V.art = this.value; V.open = null; view(V.view); };
-    $('w-new').onclick = function () { V.ghost = null; V.art = null; V.open = null; blank(); V.art = V.ghost.id; view('write'); if (V.mode === 'read') { V.mode = 'draft'; draw(); } $('w-title').focus(); };
+    $('w-back').onclick = function () { view(V.view === 'export' ? 'write' : 'drafts'); };
+    $('dv-drafts').addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-art]'); V.open = null;
+      if (b) { V.art = b.getAttribute('data-art'); view('write'); N.mark(); }
+      else if (ev.target.closest('#w-new')) { V.ghost = null; blank(); V.art = V.ghost.id; if (V.mode === 'read') V.mode = 'draft'; view('write'); N.mark(); $('w-title').focus(); }
+    });
     $('w-modes').addEventListener('click', function (ev) { var b = ev.target.closest('[data-m]'); if (b) { V.mode = b.getAttribute('data-m'); view('write'); } });
     $('w-exp').onclick = function () { view(V.view === 'export' ? 'write' : 'export'); };
     $('w-style').onchange = $('ex-style').onchange = function () { setStyle(this.value); };
-    $('w-del').onclick = function () { var a = art(); if (!confirm('Delete “' + (a.title || 'Untitled') + '” and what is set aside from it? Your Zibaldone stays.')) return; D().articles = D().articles.filter(function (x) { return x !== a; }); V.art = V.ghost = null; changed(); draw(); };
+    $('w-del').onclick = function () { var a = art(); if (!confirm('Delete “' + (a.title || 'Untitled') + '” and what is set aside from it? Your notes stay.')) return; D().articles = D().articles.filter(function (x) { return x !== a; }); V.art = V.ghost = null; changed(); view('drafts'); };
     $('w-told').addEventListener('click', function (ev) { if (ev.target.id !== 'w-undo') return; V.undo(); $('w-told').hidden = true; changed(); draw(); });
     var W = $('dv-write');
     W.addEventListener('mousedown', function (ev) { if (ev.target.closest('[data-a="cite"], [data-a="note"]')) ev.preventDefault(); });   /* keep the caret where it is */
@@ -812,11 +819,10 @@
     W.addEventListener('input', function (ev) {
       var e = ev.target, f = e.getAttribute('data-f'); if (e.tagName !== 'TEXTAREA') return;
       grow(e);
-      if (e.id === 'w-title') { if (/\n/.test(e.value)) e.value = e.value.replace(/\s*\n\s*/g, ' '); art().title = e.value; changed(); drawBar(); }
+      if (e.id === 'w-title') { if (/\n/.test(e.value)) e.value = e.value.replace(/\s*\n\s*/g, ' '); art().title = e.value; changed(); }
       else if (f) { find(e.getAttribute('data-id'))[f] = e.value; if (f === 'join') e.closest('.join').classList.toggle('ok', !!e.value); changed(); if (f !== 'line') suggest(e); }
       tally();
     });
-    W.addEventListener('focusout', function (ev) { if (ev.target === SUG.field) hideSug(); });
     W.addEventListener('keydown', function (ev) {
       var e = ev.target; if (ev.isComposing) return;
       sugKeys(ev); if (ev.defaultPrevented) return;
@@ -903,7 +909,7 @@
       var e = document.activeElement, mine = A.el.contains(e) && /^(TEXTAREA|INPUT)$/.test(e.tagName), at = mine && [e.selectionStart, e.selectionEnd, e.value];   /* keep the place of someone who is writing */
       draw();
       if (!mine || e.isConnected) return;
-      var again = e.id ? $(e.id) : A.el.querySelector(e.hasAttribute('data-why') ? '[data-why="' + e.getAttribute('data-why') + '"]' : '[data-id="' + e.getAttribute('data-id') + '"][data-f="' + e.getAttribute('data-f') + '"]');
+      var again = e.id ? $(e.id) : A.el.querySelector(e.hasAttribute('data-why') ? '[data-of="' + e.getAttribute('data-of') + '"][data-why="' + e.getAttribute('data-why') + '"]' : '[data-id="' + e.getAttribute('data-id') + '"][data-f="' + e.getAttribute('data-f') + '"]');
       if (again) { again.focus(); if (again.value === at[2]) again.setSelectionRange(at[0], at[1]); }
     },
     status: function (t) { $('w-state').textContent = t; }

@@ -124,7 +124,11 @@
     }).catch(function (e) { note('err', 'Could not connect: ' + e.message + (e.status === 404 ? '. Add ' + repo + ' to the token on GitHub' : '') + '.'); });
   };
   $('forget').onclick = function () { store('zib.token', null); sstore('zib.token', null); fillSettings(); status(); note('', 'The Zibaldone’s own token was removed from this device.' + (cfg().token ? ' It now uses the one the admin pages keep here.' : '')); };
-  $('settings').onclick = function () { var on = $('set').hidden; $('set').hidden = !on; $('app').hidden = on; $('settings').textContent = on ? 'Done' : 'Settings'; if (!on) { note('', ''); ZibDraft.show(); } };
+  $('settings').onclick = function () { var on = $('set').hidden; $('set').hidden = !on; $('app').hidden = on; $('settings').setAttribute('aria-pressed', on); if (!on) { note('', ''); ZibDraft.show(); } };
+  $('set-back').onclick = function () { $('settings').click(); };
+  $('home').onclick = function () { if (!$('set').hidden) $('settings').click(); document.querySelector('#n-nav [data-box="inbox"]').click(); };
+  $('n-find').addEventListener('focus', function () { if (!$('set').hidden) { $('settings').click(); this.focus(); } });
+  [].forEach.call(document.querySelectorAll('[data-icon]'), function (e) { e.insertAdjacentHTML('afterbegin', ZibIcon(e.getAttribute('data-icon'))); });
 
   ZibDraft.mount({ el: $('app'), data: function () { return S.data; }, changed: notesChanged, slug: slug, khyal: function () { return S.khyal; }, loadKhyal: loadKhyal, publish: publish });
 

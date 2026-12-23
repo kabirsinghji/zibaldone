@@ -11,7 +11,7 @@
                 the pointer moves; pick(page): called on a click; return false to stop the page being opened } */
 (function () {
   'use strict';
-  var TYPE = '"IBM Plex Mono", ui-monospace, monospace';
+  var TYPE = 'Roboto, Arial, sans-serif';
 
   function mount(box, o) {
     o = o || {};
