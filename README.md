@@ -7,15 +7,15 @@ GitHub token kept on the device.
 - **Notes.** Laid out and worked like mail: an inbox, stars, labels, trash, search, a compose window and mail's keyboard
   shortcuts (listed under Settings). A note can hold what one thinks of it, a picture (a chain of steps or a sketch) and
   open questions, which are gathered under Questions. One older note comes back at the top of the inbox each day.
-- **Works in progress.** Mark any note (with the compass button or `w`, or compose straight inside Works in progress) to
-  gather thoughts to explore more while keeping them in your inbox or ideas.
+- **Drafts.** Move any note here (with the compass button or `w`, or compose straight inside Drafts) to keep
+  unfinished thoughts out of your inbox with no post or send step.
 - **Ideas.** The inbox is the zibaldone, whatever was caught as it came. Filing a note is the Zettelkasten's part: it is
   put in one sentence and behind the idea it follows, and gets its number from that (1, 1a, 1b, 1a1, 2). Ideas shows
   them as threads, and a thread can start a draft.
 - **Links.** A reply is a new note linked to the one it answers. Typing `[[` or Ctrl+K links one that exists, and notes
   selected in a list can be linked together. Linked notes stand under each other as a conversation, and all together in
   Map of links.
-- **Article drafts.** Under **Writing** alongside **Sources**, separate from notes and works in progress. Forward notes,
+- **Article drafts.** Under **Writing** alongside **Sources**, separate from notes and drafts. Forward notes,
   or all those under a label, to a draft. Outline shows one point a line; Draft opens a
   paragraph under each, and a place for the sentence that connects two; Read shows the finished text. A point keeps its
   own copy of the note's words, one's own thought first, then what was found with its source cited.
