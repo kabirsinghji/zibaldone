@@ -7,8 +7,8 @@ GitHub token kept on the device.
 - **Notes.** Laid out and worked like mail: an inbox, stars, labels, trash, search, a compose window and mail's keyboard
   shortcuts (listed under Settings). A note can hold what one thinks of it, a picture (a chain of steps or a sketch) and
   open questions, which are gathered under Questions. One older note comes back at the top of the inbox each day.
-- **Drafts.** Move any note here (with the compass button or `w`, or compose straight inside Drafts) to keep
-  unfinished thoughts out of your inbox with no post or send step.
+- **Drafts.** Works like email drafts: closing a new note (`×` or `Esc`) without pressing **Post** (`Ctrl+Enter`)
+  saves it here, out of your inbox. Press the draft button or `w` on any note to move it in or out.
 - **Ideas.** The inbox is the zibaldone, whatever was caught as it came. Filing a note is the Zettelkasten's part: it is
   put in one sentence and behind the idea it follows, and gets its number from that (1, 1a, 1b, 1a1, 2). Ideas shows
   them as threads, and a thread can start a draft.

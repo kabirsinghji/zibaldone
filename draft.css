@@ -31,7 +31,7 @@
 .n-pick { display: grid; place-items: center; width: 1.2rem; height: 100%; margin-right: .1rem; } .n-pick .face { display: none; }
 .n-mail .ib { width: 2.1rem; height: 2.1rem; }
 [data-n="star"][aria-pressed="true"] { color: var(--ink) !important; } [data-n="star"][aria-pressed="true"] .ic { fill: currentColor; }
-[data-n="wip"][aria-pressed="true"] { color: var(--ink) !important; } [data-n="wip"][aria-pressed="true"] .ic polygon { fill: currentColor; }
+[data-n="wip"][aria-pressed="true"] { color: var(--ink) !important; } [data-n="wip"][aria-pressed="true"] .ic { stroke-width: 2.2; }
 .n-mail .open { display: flex; align-items: center; flex: 1; min-width: 0; height: 100%; padding: 0 1rem 0 .4rem; border: 0; border-radius: 0; text-align: left; } @media (hover: hover) { .n-mail .open:hover:not(:disabled) { background: none; } }
 .n-mail .open:focus-visible { outline: 0; box-shadow: inset 3px 0 0 var(--ink); }
 .n-mail .who { flex: 0 0 10.5rem; padding-right: 1.2rem; } .who small { color: var(--soft); font-size: .75rem; }
