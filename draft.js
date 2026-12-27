@@ -213,7 +213,7 @@
   function markup() {
     A.el.innerHTML =
       '<nav id="n-nav" aria-label="Boxes and labels"></nav><div id="n-scrim"></div><div class="card"><div id="dv-notes"><div id="n-main"></div></div><div id="dv-drafts" hidden></div>' +
-      '<div class="n-bar" id="w-bar2"><button type="button" class="ib" id="w-back" data-tip="Back to drafts" aria-label="Back to drafts">' + window.ZibIcon('arrow-left') + '</button>' +
+      '<div class="n-bar" id="w-bar2"><button type="button" class="ib" id="w-back" data-tip="Back to article drafts" aria-label="Back to article drafts">' + window.ZibIcon('arrow-left') + '</button>' +
         '<span class="seg" id="w-modes" role="group" aria-label="How the page is shown"><button type="button" data-m="outline">Outline</button><button type="button" data-m="draft">Draft</button><button type="button" data-m="read">Read</button></span>' +
         '<span class="grow"></span><button type="button" class="pill" id="w-exp">Export</button></div>' +
       /* writing: the notes, and the page */
